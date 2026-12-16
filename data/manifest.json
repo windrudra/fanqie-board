@@ -1,0 +1,31 @@
+{
+  "dates": [
+    "20261215",
+    "20261216"
+  ],
+  "latest": "20261216",
+  "window": 7,
+  "months": [
+    "2026-12"
+  ],
+  "latest_month": "2026-12",
+  "generated_at": "2026-12-16 11:25",
+  "boards": [
+    {
+      "key": "male_read",
+      "name": "男频阅读榜"
+    },
+    {
+      "key": "male_new",
+      "name": "男频新书榜"
+    },
+    {
+      "key": "female_read",
+      "name": "女频阅读榜"
+    },
+    {
+      "key": "female_new",
+      "name": "女频新书榜"
+    }
+  ]
+}

@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>番茄扫版工作台</title>
+<style>
+  :root{
+    --bg:#f6f5f2; --card:#fff; --ink:#1d1d1f; --ink2:#5c5b57; --ink3:#8f8d86;
+    --line:#e4e1d9; --up:#c0392b; --down:#2f7d57; --new:#b07d1a;
+    --mono:"DM Mono","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.6 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  a{color:inherit}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+  header{position:sticky;top:0;z-index:5;background:rgba(246,245,242,.92);
+         backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .hd{display:flex;align-items:baseline;gap:14px;padding:14px 0 8px;flex-wrap:wrap}
+  .hd h1{font-size:19px;margin:0;letter-spacing:.5px}
+  .hd .meta{font-size:12px;color:var(--ink3);font-family:var(--mono)}
+  .tabs{display:flex;gap:6px;padding-bottom:8px;flex-wrap:wrap}
+  .tabs button{border:1px solid var(--line);background:var(--card);color:var(--ink2);
+    padding:6px 12px;border-radius:6px;font-size:13px;cursor:pointer}
+  .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .tabs.sub button{font-size:12px;padding:5px 10px;border-radius:14px}
+  .tabs.sub button.on{background:#efece4;color:var(--ink);border-color:#d8d3c6}
+  .bar{display:flex;gap:8px;align-items:center;padding:0 0 10px;flex-wrap:wrap}
+  input[type=search]{flex:1;min-width:160px;padding:8px 10px;border:1px solid var(--line);
+    border-radius:6px;background:var(--card);font-size:13px;color:var(--ink)}
+  select{padding:8px 10px;border:1px solid var(--line);border-radius:6px;
+    background:var(--card);font-size:13px;color:var(--ink2)}
+  .chip{border:1px solid var(--line);background:var(--card);color:var(--ink2);
+    padding:6px 10px;border-radius:14px;font-size:12px;cursor:pointer}
+  .chip.on{background:#efece4;border-color:#d8d3c6;color:var(--ink)}
+  main{padding:14px 0 60px}
+  .board-head{display:flex;gap:10px;align-items:baseline;margin:6px 0 12px;flex-wrap:wrap}
+  .board-head .name{font-size:13px;color:var(--ink2)}
+  .board-head .cnt{font-family:var(--mono);font-size:12px;color:var(--ink3)}
+  .board-head .note{font-size:12px;color:var(--new);font-family:var(--mono)}
+  .list{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .row{display:grid;grid-template-columns:52px 54px 1fr 92px 96px;gap:10px;align-items:center;
+       padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+  .row.week{grid-template-columns:48px 1fr 62px 62px 56px 84px}
+  .row.month{grid-template-columns:48px 1fr 62px 62px 62px 88px}
+  .row:last-child{border-bottom:0}
+  .row:hover{background:#fbfaf7}
+  .rk{font-family:var(--mono);font-size:13px;color:var(--ink3);text-align:right}
+  .rk.top{color:var(--ink);font-weight:600}
+  .delta{font-family:var(--mono);font-size:11px;text-align:center;color:var(--ink3)}
+  .delta.up{color:var(--up)} .delta.down{color:var(--down)} .delta.new{color:var(--new)}
+  .tt{min-width:0}
+  .tt .t{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tt .s{font-size:12px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tag{display:inline-block;margin-left:6px;padding:0 5px;border-radius:4px;font-size:10px;
+       border:1px solid var(--new);color:var(--new);vertical-align:1px;font-weight:400}
+  .cat{font-size:12px;color:var(--ink3);text-align:right}
+  .rd{font-family:var(--mono);font-size:13px;text-align:right;color:var(--ink)}
+  .rd small{color:var(--ink3);font-size:11px}
+  .m{font-family:var(--mono);font-size:12px;text-align:right;color:var(--ink2)}
+  .m small{color:var(--ink3);font-size:10px}
+  .empty{padding:40px;text-align:center;color:var(--ink3);font-size:13px}
+  footer{border-top:1px solid var(--line);padding:14px 0;color:var(--ink3);font-size:12px}
+  .detail{position:fixed;inset:0;background:rgba(20,20,20,.35);display:none;
+    align-items:flex-end;justify-content:center;z-index:20}
+  .detail.on{display:flex}
+  .sheet{background:var(--card);width:min(640px,100%);max-height:78vh;overflow:auto;
+    border-radius:12px 12px 0 0;padding:20px 20px 28px}
+  .sheet h2{font-size:17px;margin:0 0 4px}
+  .sheet .au{font-size:13px;color:var(--ink2);margin-bottom:10px}
+  .sheet .rg{display:flex;gap:14px;flex-wrap:wrap;font-family:var(--mono);font-size:13px;color:var(--ink2);margin-bottom:14px}
+  .sheet p{font-size:13px;color:var(--ink2);line-height:1.75;white-space:pre-wrap}
+  .sheet a{display:inline-block;margin-top:14px;font-size:13px;color:#1a5fb4}
+  .close{float:right;border:0;background:none;font-size:18px;cursor:pointer;color:var(--ink3)}
+  @media(max-width:560px){
+    .row{grid-template-columns:38px 44px 1fr 74px;gap:8px;padding:9px 12px}
+    .row.week{grid-template-columns:34px 1fr 46px 60px}
+    .row.month{grid-template-columns:34px 1fr 46px 60px}
+    .cat,.row.week .cat,.hide-sm{display:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="hd">
+      <h1>番茄扫版工作台</h1>
+      <span class="meta" id="dateMeta">数据日期 —</span>
+      <span class="meta" id="originMeta"></span>
+    </div>
+    <div class="tabs" id="viewTabs"></div>
+    <div class="tabs sub" id="boardTabs"></div>
+    <div class="bar">
+      <input type="search" id="q" placeholder="搜书名、作者、分类" />
+      <select id="cat"><option value="">全部分类</option></select>
+      <select id="monthSel" style="display:none"></select>
+      <button class="chip" data-f="status" data-v="连载中">连载中</button>
+      <button class="chip" data-f="status" data-v="完结">完结</button>
+      <button class="chip" data-f="up">只看上升</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="board-head">
+    <span class="name" id="boardName"></span>
+    <span class="cnt" id="boardCount"></span>
+    <span class="note" id="boardNote"></span>
+  </div>
+  <div class="list" id="list"><div class="empty">加载中…</div></div>
+</main>
+
+<footer><div class="wrap" id="foot">数据取自番茄小说公开榜单页，仅供选书参考。日榜保留 7 天，月榜按自然月累计。</div></footer>
+
+<div class="detail" id="detail">
+  <div class="sheet">
+    <button class="close" id="closeDetail">×</button>
+    <h2 id="dTitle"></h2>
+    <div class="au" id="dAuthor"></div>
+    <div class="rg" id="dRange"></div>
+    <p id="dIntro"></p>
+    <a id="dLink" target="_blank" rel="noopener">去番茄看这本书</a>
+  </div>
+</div>
+
+<script>
+const KEY_VIEW = "fanqie:view", KEY_BOARD = "fanqie:board";
+const VIEWS = [["day","日榜"],["week","周榜"],["month","月榜"]];
+let manifest = null, days = {}, monthCache = {}, weekData = null, DATA_BASE = null;
+let view = "day", boardKey = null, monthKey = null, current = null;
+const state = { q:"", cat:"", status:"", upOnly:false };
+const inline = window.__BOARD__ || null;
+
+const fmtReads = n => n >= 10000 ? (n/10000).toFixed(n>=100000?0:1)+"万" : String(n||0);
+const fmtDate = s => String(s||"").replace(/(\d{4})(\d{2})(\d{2})/,"$1-$2-$3");
+const esc = s => String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const boardName = k => (manifest.boards.find(b=>b.key===k)||{}).name || k;
+
+async function getJSON(url, signal){
+  const r = await fetch(url, {cache:"no-store", signal});
+  if(!r.ok) throw new Error(url+" "+r.status);
+  return r.json();
+}
+async function fetchWithTimeout(url, ms){
+  const c = new AbortController();
+  const t = setTimeout(()=>c.abort(), ms);
+  try { return await getJSON(url, c.signal); } finally { clearTimeout(t); }
+}
+
+const SOURCES = [
+  "https://cdn.jsdelivr.net/gh/windrudra/fanqie-board@main/",
+  "https://raw.githubusercontent.com/windrudra/fanqie-board/main/"
+];
+
+async function pickSource(){
+  for(const base of SOURCES){
+    try { const m = await fetchWithTimeout(base+"data/manifest.json", 6000); return {base, m}; }
+    catch(e){ /* 下一个源 */ }
+  }
+  return null;
+}
+
+/* ---------- 周：滚动 7 天，页面现算 ---------- */
+function dateSeq(end, n){
+  const y = +end.slice(0,4), m = +end.slice(4,6), d = +end.slice(6,8);
+  const base = new Date(Date.UTC(y, m-1, d));
+  const out = [];
+  for(let i=n-1;i>=0;i--){
+    const t = new Date(base.getTime() - i*86400000);
+    out.push(t.getUTCFullYear() + String(t.getUTCMonth()+1).padStart(2,"0") + String(t.getUTCDate()).padStart(2,"0"));
+  }
+  return out;
+}
+
+function buildWeek(){
+  const dates = (manifest.dates||[]).slice().sort();
+  const end = manifest.latest || (dates.length?dates[dates.length-1]:null);
+  const out = { window: end ? dateSeq(end, manifest.window) : [], runs: 0, boards: {}, latest: end };
+  const present = new Set();
+  out.window.forEach(d=>{ if(days[d]) present.add(d); });
+  out.window.forEach(d=>{
+    const day = days[d];
+    if(!day) return;
+    manifest.boards.forEach(b=>{
+      const bd = day.boards && day.boards[b.key];
+      if(!bd) return;
+      let board = out.boards[b.key];
+      if(!board){ board = out.boards[b.key] = {name: bd.name, map: new Map()}; }
+      (bd.books||[]).forEach(it=>{
+        let rec = board.map.get(it.title);
+        if(!rec){ rec = {title:it.title,author:it.author,category:it.category,status:it.status,
+                         url:it.url,bookid:it.bookid,intro:it.intro,dates:[],ranks:[]}; board.map.set(it.title,rec); }
+        rec.dates.push(d); rec.ranks.push(it.rank);
+        rec.reads = it.reads; rec.intro = it.intro || rec.intro;
+      });
+    });
+  });
+  out.runs = present.size;
+  Object.values(out.boards).forEach(b=>{
+    b.books = [...b.map.values()].map(r=>{
+      r.days = r.dates.length;
+      r.avg = Math.round(r.ranks.reduce((a,c)=>a+c,0)/r.days*10)/10;
+      r.first = r.ranks[0]; r.last = r.ranks[r.ranks.length-1]; r.delta = r.first - r.last;
+      return r;
+    });
+    b.books.sort((x,y)=> y.days-x.days || x.avg-y.avg || y.reads-x.reads);
+    delete b.map;
+  });
+  return out;
+}
+
+async function ensureWeek(){
+  if(weekData) return weekData;
+  if(inline && inline.week){ weekData = inline.week; return weekData; }
+  if(!DATA_BASE) return null;
+  const missing = (manifest.dates||[]).filter(d=>!days[d]);
+  if(missing.length){
+    document.getElementById("list").innerHTML = '<div class="empty">正在读 7 天数据…</div>';
+    await Promise.all(missing.map(async d=>{
+      try { days[d] = await fetchWithTimeout(DATA_BASE+"data/"+d+".json", 12000); } catch(e){}
+    }));
+  }
+  weekData = buildWeek();
+  return weekData;
+}
+
+async function ensureMonth(m){
+  if(!m) return null;
+  if(monthCache[m]) return monthCache[m];
+  if(inline && inline.month && inline.month.month === m){ monthCache[m] = inline.month; return monthCache[m]; }
+  if(!DATA_BASE) return null;
+  try { monthCache[m] = await fetchWithTimeout(DATA_BASE+"data/month/"+m+".json", 12000); }
+  catch(e){ monthCache[m] = null; }
+  return monthCache[m];
+}
+
+/* ---------- 渲染 ---------- */
+function renderViewTabs(){
+  const box = document.getElementById("viewTabs");
+  box.innerHTML = "";
+  VIEWS.forEach(([k,label])=>{
+    const el = document.createElement("button");
+    el.textContent = label;
+    if(k===view) el.classList.add("on");
+    el.onclick = ()=>{ view = k; localStorage.setItem(KEY_VIEW,k); refresh(); };
+    box.appendChild(el);
+  });
+}
+
+function renderBoardTabs(){
+  const box = document.getElementById("boardTabs");
+  box.innerHTML = "";
+  manifest.boards.forEach(b=>{
+    const el = document.createElement("button");
+    el.textContent = b.name;
+    if(b.key===boardKey) el.classList.add("on");
+    el.onclick = ()=>{ boardKey = b.key; localStorage.setItem(KEY_BOARD,b.key); refresh(); };
+    box.appendChild(el);
+  });
+}
+
+function renderMonthSel(){
+  const sel = document.getElementById("monthSel");
+  const months = (manifest.months||[]).slice().reverse();
+  if(view!=="month" || !months.length){ sel.style.display = "none"; return; }
+  sel.style.display = "";
+  sel.innerHTML = "";
+  months.forEach(m=>{
+    const o = document.createElement("option");
+    o.value = m; o.textContent = m.replace("-","年")+"月";
+    if(m===monthKey) o.selected = true;
+    sel.appendChild(o);
+  });
+  sel.onchange = e=>{ monthKey = e.target.value; refresh(); };
+}
+
+function deltaCell(v, withArrow){
+  if(v===null || v===undefined) return '<span class="delta">—</span>';
+  if(v>0) return `<span class="delta up">▲${v}</span>`;
+  if(v<0) return `<span class="delta down">▼${-v}</span>`;
+  return '<span class="delta">=</span>';
+}
+
+function renderCats(books){
+  const cats = [...new Set(books.map(b=>b.category))].filter(Boolean);
+  const sel = document.getElementById("cat");
+  sel.innerHTML = '<option value="">全部分类</option>';
+  cats.forEach(c=>{
+    const o = document.createElement("option"); o.value=c; o.textContent=c;
+    if(c===state.cat) o.selected = true;
+    sel.appendChild(o);
+  });
+}
+
+function filterBooks(books){
+  const q = state.q.trim().toLowerCase();
+  return books.filter(b=>{
+    if(state.cat && b.category!==state.cat) return false;
+    if(state.status && b.status!==state.status) return false;
+    if(q && !((b.title+b.author+b.category).toLowerCase().includes(q))) return false;
+    if(state.upOnly && !((b.delta!==undefined ? b.delta : 0) > 0)) return false;
+    return true;
+  });
+}
+
+function renderList(){
+  const list = document.getElementById("list");
+  const meta = document.getElementById("dateMeta");
+  const origin = document.getElementById("originMeta");
+  const note = document.getElementById("boardNote");
+  note.textContent = "";
+
+  let books = [], rows = [], bd = null;
+
+  if(view==="day"){
+    const day = days[(manifest.dates||[]).slice(-1)[0]];
+    if(!day){ list.innerHTML = '<div class="empty">还没有今天的数据</div>'; return; }
+    current = day;
+    bd = day.boards[boardKey];
+    const prevDate = manifest.dates.length>1 ? manifest.dates[manifest.dates.length-2] : null;
+    const prev = prevDate ? days[prevDate] : null;
+    const old = new Map();
+    if(prev && prev.boards[boardKey]) prev.boards[boardKey].books.forEach(b=>old.set(b.title,b.rank));
+    books = bd.books.map(b=>{
+      const o = old.get(b.title);
+      let d = null, isNew = false;
+      if(prev){ if(!o) isNew = true; else d = o - b.rank; }
+      return Object.assign({}, b, {d, isNew});
+    });
+    meta.textContent = "数据日期 " + fmtDate(day.date);
+    origin.textContent = prev ? ("对比 " + fmtDate(prev.date)) : "首日，暂无对比";
+    document.getElementById("cat").style.display = "";
+    renderCats(books);
+    rows = filterBooks(books).map(b=>`<div class="row" data-t="${esc(b.title)}">
+      <div class="rk ${b.rank<=3?'top':''}">${b.rank}</div>
+      <div>${b.isNew ? '<span class="delta new">新</span>' : deltaCell(b.d,true)}</div>
+      <div class="tt"><div class="t">${esc(b.title)}</div>
+        <div class="s">${esc(b.author)}${b.status?' · '+esc(b.status):''}</div></div>
+      <div class="cat">${esc(b.category)}</div>
+      <div class="rd">${fmtReads(b.reads)}<small> 在读</small></div>
+    </div>`);
+    current = {kind:"day", board:bd, prev};
+  }
+
+  else if(view==="week"){
+    if(!weekData){ list.innerHTML = '<div class="empty">加载中…</div>'; return; }
+    bd = weekData.boards[boardKey];
+    if(!bd){ list.innerHTML = '<div class="empty">这个窗口没有数据</div>'; return; }
+    books = bd.books.map((b,i)=>Object.assign({rank:i+1}, b));
+    const w = weekData.window;
+    meta.textContent = "滚动 7 天 " + fmtDate(w[0]) + " – " + fmtDate(w[w.length-1]);
+    origin.textContent = `7 天里跑了几次 ${weekData.runs}`;
+    note.textContent = weekData.runs < manifest.window ? `缺 ${manifest.window-weekData.runs} 天，指标按实际跑过的天算` : "";
+    document.getElementById("cat").style.display = "";
+    renderCats(books);
+    rows = filterBooks(books).map(b=>`<div class="row week" data-t="${esc(b.title)}">
+      <div class="rk ${b.rank<=3?'top':''}">${b.rank}</div>
+      <div class="tt"><div class="t">${esc(b.title)}</div>
+        <div class="s">${esc(b.author)}${b.status?' · '+esc(b.status):''}</div></div>
+      <div class="m">${b.days}<small>/${manifest.window}天</small></div>
+      <div class="m">${b.avg}<small> 均名</small></div>
+      <div>${deltaCell(b.delta,true)}</div>
+      <div class="rd">${fmtReads(b.reads)}<small> 最新</small></div>
+    </div>`);
+    current = {kind:"week", board:bd};
+  }
+
+  else {
+    const m = monthCache[monthKey];
+    if(!m){ list.innerHTML = '<div class="empty">这个月还没有月榜（月榜在自然月结束后定稿）</div>'; return; }
+    bd = m.boards[boardKey];
+    if(!bd){ list.innerHTML = '<div class="empty">这个月这个榜没有数据</div>'; return; }
+    books = bd.books.map((b,i)=>Object.assign({rank:i+1}, b));
+    meta.textContent = monthKey.replace("-","年")+"月 月榜";
+    origin.textContent = `跑 ${m.runs} 次 · 新见 ${m.new_books||0} 本 · ${m.finalized?'已定稿':'在累加'}`;
+    note.textContent = (m.finalized? "本月已结束，数据封版" : "本月还在跑，名次按当前累计") + (m.new_books_top && m.new_books_top.length ? " · 新书首月最好名次 " + m.new_books_top[0].avg_rank : "");
+    document.getElementById("cat").style.display = "";
+    renderCats(books);
+    rows = filterBooks(books).map(b=>`<div class="row month" data-t="${esc(b.title)}">
+      <div class="rk ${b.rank<=3?'top':''}">${b.rank}</div>
+      <div class="tt"><div class="t">${esc(b.title)}${b.new_book?'<span class="tag">新见</span>':''}</div>
+        <div class="s">${esc(b.author)}${b.status?' · '+esc(b.status):''}</div></div>
+      <div class="m">${b.days}<small> 天</small></div>
+      <div class="m">${b.avg_rank}<small> 均名</small></div>
+      <div>${deltaCell(b.delta,true)}</div>
+      <div class="rd">${fmtReads(b.last_reads)}<small> 月末</small></div>
+    </div>`);
+    current = {kind:"month", board:bd, m};
+  }
+
+  document.getElementById("boardName").textContent = bd && bd.name ? bd.name : boardName(boardKey);
+  document.getElementById("boardCount").textContent = (rows.length) + " 本";
+  if(!rows.length){ list.innerHTML = '<div class="empty">这个筛选下没有书</div>'; return; }
+  list.innerHTML = rows.join("");
+  list.querySelectorAll(".row").forEach(el=>{
+    el.onclick = ()=> {
+      const title = el.dataset.t;
+      const b = (bd.books||[]).find(x=>x.title===title) || books.find(x=>x.title===title);
+      if(b) showDetail(b);
+    };
+  });
+}
+
+function showDetail(b){
+  document.getElementById("dTitle").textContent = b.title;
+  document.getElementById("dAuthor").textContent = b.author + (b.status? " · "+b.status : "");
+  let parts = [];
+  if(current.kind==="day"){
+    parts = [`<span>总名次 ${b.rank}</span>`, `<span>${esc(b.category)}第 ${b.pos||"-"}</span>`, `<span>在读 ${(b.reads||0).toLocaleString()}</span>`];
+  } else if(current.kind==="week"){
+    parts = [`<span>在榜 ${b.days}/${manifest.window} 天</span>`, `<span>均名 ${b.avg}</span>`, `<span>首→末 ${b.first}→${b.last}</span>`, `<span>最新在读 ${(b.reads||0).toLocaleString()}</span>`];
+  } else {
+    parts = [`<span>在榜 ${b.days} 天</span>`, `<span>月内均名 ${b.avg_rank}</span>`, `<span>首→末 ${b.first_rank}→${b.last_rank}</span>`, `<span>月末在读 ${(b.last_reads||0).toLocaleString()}</span>`];
+  }
+  document.getElementById("dRange").innerHTML = parts.join("");
+  document.getElementById("dIntro").textContent = b.intro || "（这条记录不存简介，点下面链接去番茄看）";
+  const link = document.getElementById("dLink");
+  link.href = b.url || ("https://fanqienovel.com/page/"+(b.bookid||""));
+  document.getElementById("detail").classList.add("on");
+}
+
+async function refresh(){
+  renderViewTabs(); renderBoardTabs(); renderMonthSel();
+  if(view==="week") await ensureWeek();
+  if(view==="month"){
+    monthKey = monthKey || manifest.latest_month || (manifest.months||[]).slice().reverse()[0];
+    await ensureMonth(monthKey);
+    renderMonthSel();
+  }
+  renderList();
+}
+
+document.getElementById("closeDetail").onclick = ()=>document.getElementById("detail").classList.remove("on");
+document.getElementById("detail").onclick = e=>{ if(e.target.id==="detail") e.currentTarget.classList.remove("on"); };
+document.getElementById("q").oninput = e=>{ state.q = e.target.value; renderList(); };
+document.getElementById("cat").onchange = e=>{ state.cat = e.target.value; renderList(); };
+document.querySelectorAll(".chip").forEach(c=>{
+  c.onclick = ()=>{
+    if(c.dataset.f==="up"){ state.upOnly = !state.upOnly; c.classList.toggle("on",state.upOnly); }
+    else { const v = c.dataset.v; state.status = (state.status===v?"":v);
+      document.querySelectorAll('.chip[data-f="status"]').forEach(x=>x.classList.toggle("on", x.dataset.v===state.status)); }
+    renderList();
+  };
+});
+
+(async function boot(){
+  try{
+    const picked = await pickSource();
+    if(picked){
+      manifest = picked.m; DATA_BASE = picked.base;
+      const last2 = (manifest.dates||[]).slice(-2);
+      await Promise.all(last2.map(async d=>{
+        try { days[d] = await fetchWithTimeout(DATA_BASE+"data/"+d+".json", 12000); } catch(e){}
+      }));
+    } else if(inline){
+      manifest = inline.manifest;
+      days = Object.assign({}, inline.days||{});
+      weekData = inline.week || null;
+      if(inline.month) monthCache[inline.month.month] = inline.month;
+    } else {
+      manifest = await getJSON("data/manifest.json"); DATA_BASE = "";
+      const last2 = (manifest.dates||[]).slice(-2);
+      await Promise.all(last2.map(async d=>{ try{ days[d] = await getJSON("data/"+d+".json"); }catch(e){} }));
+    }
+
+    view = localStorage.getItem(KEY_VIEW) || "day";
+    if(!VIEWS.some(v=>v[0]===view)) view = "day";
+    boardKey = localStorage.getItem(KEY_BOARD);
+    if(!boardKey || !manifest.boards.some(b=>b.key===boardKey)) boardKey = manifest.boards[0].key;
+    monthKey = manifest.latest_month || (manifest.months||[]).slice().reverse()[0] || null;
+    await refresh();
+  }catch(err){
+    document.getElementById("list").innerHTML = '<div class="empty">数据读取失败：'+esc(err.message)+'</div>';
+  }
+})();
+</script>
+</body>
+</html>
